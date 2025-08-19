@@ -26,7 +26,7 @@ data object DarknessInvasionEvent : AbstractGameEvent() {
     private val effectDurationTicks = effectDurationSeconds * 20
     private val blindnessEffect = StatusEffectInstance(
         StatusEffects.BLINDNESS,    // 失明效果
-        effectDurationTicks,         // 持续时间
+        effectDurationTicks * 50,         // 持续时间
         0,                           // 等级=amplifier+1 → 0对应等级I
         false,                       // 非环境效果（如信标的效果）
         true,                        // 显示粒子效果
