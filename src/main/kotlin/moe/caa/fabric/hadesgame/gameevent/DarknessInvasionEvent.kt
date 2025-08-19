@@ -1,7 +1,10 @@
+package moe.caa.fabric.hadesgame.gameevent
+
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.caa.fabric.hadesgame.GameCore
+import moe.caa.fabric.hadesgame.gameevent.AbstractGameEvent
 import moe.caa.fabric.hadesgame.util.broadcast
 import moe.caa.fabric.hadesgame.util.broadcastOverlay
 import net.minecraft.entity.effect.StatusEffectInstance
@@ -9,6 +12,7 @@ import net.minecraft.entity.effect.StatusEffects
 import net.minecraft.sound.SoundEvents
 import net.minecraft.text.Text
 import java.awt.Color
+
 
 /**
  * 黑暗侵袭事件：所有玩家获得失明+挖掘疲劳I效果，持续30秒
@@ -52,8 +56,8 @@ data object DarknessInvasionEvent : AbstractGameEvent() {
         Text.literal("黑暗侵袭！视线被笼罩，挖掘变得异常艰难！")
             .withColor(Color.DARK_GRAY.rgb)
             .broadcastOverlay()
-        // 播放提示音效（女巫施法声，贴合"黑暗"主题）
-        SoundEvents.ENTITY_WITCH_CAST_SPELL.broadcast(1.0F, 1.2F)
+        // 播放提示音效（女巫环境声，兼容性更好）
+        SoundEvents.ENTITY_WITCH_AMBIENT.broadcast(1.0F, 1.2F)
 
         // 启动协程：等待效果结束后提示
         activeJob = GameCore.coroutineScope.launch {
