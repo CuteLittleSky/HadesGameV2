@@ -34,8 +34,38 @@ object GameCore {
         DeathHandler.setup()
 
         AbstractStage::class.sealedSubclasses.map { it.objectInstance!! }.forEach { it.initStage() }
-        AbstractGameEvent::class.sealedSubclasses.map { it.objectInstance!! }.forEach { it.initEvent() }
 
+        // 原先直接初始化事件，改为带检测与统计
+        logger.info("开始加载游戏事件...")
+        val eventClasses = AbstractGameEvent::class.sealedSubclasses
+        val successEvents = mutableListOf<String>()
+        val failedEvents = mutableListOf<String>()
+
+        for (kClass in eventClasses) {
+            val instance = kClass.objectInstance
+            if (instance == null) {
+                val n = kClass.simpleName ?: kClass.qualifiedName ?: "UnknownEvent"
+                logger.warn("事件 $n 没有 object 实例，跳过")
+                failedEvents += n
+                continue
+            }
+            val name = instance.javaClass.simpleName
+            runCatching { instance.initEvent() }
+                .onSuccess {
+                    successEvents += name
+                    logger.info("事件 $name 加载成功")
+                }
+                .onFailure {
+                    failedEvents += name
+                    logger.error("事件 $name 加载失败", it)
+                }
+        }
+
+        logger.info(
+            "事件加载结果: 成功 ${successEvents.size} 个, 失败 ${failedEvents.size} 个; " +
+                    "成功=[${successEvents.joinToString()}]" +
+                    if (failedEvents.isNotEmpty()) ", 失败=[${failedEvents.joinToString()}]" else ""
+        )
 
         coroutineScope.launch {
             currentStage.startStage()

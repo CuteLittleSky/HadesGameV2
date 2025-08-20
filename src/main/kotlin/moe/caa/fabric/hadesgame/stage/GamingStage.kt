@@ -10,6 +10,7 @@ import net.minecraft.world.GameMode
 import java.awt.Color
 import java.time.LocalDateTime
 import kotlin.random.Random
+import net.minecraft.server.network.ServerPlayerEntity
 
 data object GamingStage : AbstractStage() {
     override val stageName: String = "游戏中"
@@ -65,6 +66,20 @@ data object GamingStage : AbstractStage() {
             border.size = 1000.0
             border.interpolateSize(1000.0, 3.0, 1000 * 60 * 10)
         }
+    }
+
+    // 计算玩家到世界边界最近距离（方块）
+    private fun getDistanceToBorder(player: ServerPlayerEntity): Int {
+        val border = player.world.worldBorder
+        val west = border.boundWest
+        val east = border.boundEast
+        val north = border.boundNorth
+        val south = border.boundSouth
+        val x = player.x
+        val z = player.z
+        val dx = minOf(x - west, east - x)
+        val dz = minOf(z - north, south - z)
+        return kotlin.math.floor(minOf(dx, dz)).toInt().coerceAtLeast(0)
     }
 
     override suspend fun tickStage() {
@@ -172,6 +187,24 @@ data object GamingStage : AbstractStage() {
                     add(Text.literal(" "))
                     add(Text.literal("(╯°□°)╯").withColor(Color.YELLOW.rgb))
                 })
+            }
+        }
+
+        // 每秒为所有存活玩家发送边界安全提示（Action Bar）
+        if (tick % 20 == 0) {
+            for (player in getPlayers().filter { it.gameMode != GameMode.SPECTATOR }) {
+                val border = player.world.worldBorder
+                val text = if (border.size < 150.0) {
+                    Text.literal(" 最后阶段 - 边界极小 ").withColor(Color.RED.rgb)
+                } else {
+                    val dist = getDistanceToBorder(player)
+                    when {
+                        dist > 75 -> Text.literal(" 安全 ").withColor(Color.GREEN.rgb)
+                        dist < 25 -> Text.literal(" 危险 ").withColor(Color.RED.rgb)
+                        else -> Text.literal(" 注意 ").withColor(Color.YELLOW.rgb)
+                    }
+                }
+                player.sendMessage(text, true) // true = action bar
             }
         }
     }
