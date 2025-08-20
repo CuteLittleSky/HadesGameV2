@@ -52,7 +52,7 @@ data object GamingStage : AbstractStage() {
 
     override suspend fun startStage() {
         tick = 0
-        invincibleCountdown = 20
+        invincibleCountdown = 45
         winner = null
 
         for (player in getPlayers()) {
